@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G'isht Hisoblagich</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f0f1a;color:#fff;font-family:'Segoe UI',sans-serif;min-height:100vh}
+header{background:linear-gradient(135deg,#7c3aed,#4f46e5);padding:14px;text-align:center}
+header h1{font-size:18px;font-weight:700}
+header p{font-size:11px;opacity:.85;margin-top:2px}
+#main{padding:14px;display:flex;flex-direction:column;gap:12px}
+
+/* API Key box */
+.keyBox{background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.3);
+  border-radius:12px;padding:12px}
+.keyBox label{font-size:12px;color:#aaa;display:block;margin-bottom:6px}
+.keyBox a{color:#a78bfa}
+.keyRow{display:flex;gap:8px}
+.keyRow input{flex:1;padding:10px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);
+  border-radius:8px;color:#fff;font-size:13px;outline:none}
+.keyRow button{padding:10px 14px;background:#7c3aed;border:none;border-radius:8px;
+  color:#fff;font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap}
+#keyStatus{font-size:11px;margin-top:5px}
+
+/* Model selector */
+.modelBox{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:12px}
+.modelBox label{font-size:12px;color:#aaa;display:block;margin-bottom:6px}
+.modelBox select{width:100%;padding:10px;background:rgba(0,0,0,.4);
+  border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#fff;font-size:13px;outline:none}
+
+/* Upload */
+#dropZone{border:2px dashed rgba(255,255,255,.15);border-radius:14px;padding:26px;
+  text-align:center;cursor:pointer;background:rgba(255,255,255,.02);transition:.2s}
+#dropZone:hover{border-color:#7c3aed;background:rgba(124,58,237,.06)}
+#dropZone .ico{font-size:34px;margin-bottom:8px}
+#dropZone p{font-size:13px;color:#aaa}
+#fileInput{display:none}
+
+#camBtn{padding:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  border-radius:12px;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+
+/* Canvas */
+#canvasWrap{display:none;border-radius:12px;overflow:hidden;background:#000}
+#canvas{width:100%;display:block}
+
+/* Buttons */
+#analyzeBtn{display:none;padding:14px;background:linear-gradient(135deg,#7c3aed,#4f46e5);
+  border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+#analyzeBtn:disabled{opacity:.4;cursor:default}
+
+/* Loading */
+#loadBox{display:none;background:rgba(255,255,255,.04);border-radius:12px;padding:20px;text-align:center}
+.spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.1);border-top-color:#7c3aed;
+  border-radius:50%;animation:sp .7s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#loadMsg{font-size:13px;color:#aaa}
+
+/* Results */
+#results{display:none}
+.rGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.rCard{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  border-radius:10px;padding:10px;text-align:center}
+.rCard .v{font-size:26px;font-weight:800}
+.rCard .l{font-size:10px;color:#999;margin-top:2px}
+.r .v{color:#a78bfa}.g .v{color:#00ff88}.b .v{color:#00ccff}
+
+.aiBox{background:rgba(255,255,255,.04);border-left:3px solid #7c3aed;
+  border-radius:0 10px 10px 0;padding:12px;font-size:12px;color:#ccc;
+  line-height:1.8;white-space:pre-wrap}
+.aiBox strong{color:#fff}
+
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#bbb}
+.legDot{width:12px;height:12px;border-radius:2px;border:2px solid}
+
+/* Camera */
+#camModal{display:none;position:fixed;inset:0;background:#000;z-index:200;flex-direction:column}
+#camModal.open{display:flex}
+#camVideo{width:100%;flex:1;object-fit:cover}
+#camBar{display:flex;gap:10px;padding:14px;background:#111;justify-content:center}
+#snapBtn{padding:12px 32px;background:#7c3aed;border:none;border-radius:10px;
+  color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+#closeCam{padding:12px 20px;background:#333;border:none;border-radius:10px;color:#fff;cursor:pointer}
+
+.tip{background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.2);
+  border-radius:10px;padding:10px 12px;font-size:12px;color:#d8b4fe;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧱 G'isht Hisoblagich</h1>
+  <p>OpenRouter AI orqali — qiyshiq g'ishtlar ham aniqlanadi</p>
+</header>
+
+<div id="main">
+
+  <!-- API Key -->
+  <div class="keyBox">
+    <label>🔑 OpenRouter API Key — <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a> dan bepul oling</label>
+    <div class="keyRow">
+      <input id="apiKey" type="password" placeholder="sk-or-...">
+      <button onclick="saveKey()">💾 Saqlash</button>
+    </div>
+    <div id="keyStatus" style="color:#aaa">—</div>
+  </div>
+
+  <!-- Model -->
+  <div class="modelBox">
+    <label>🤖 Model tanlang (bepul modellar ⭐)</label>
+    <select id="modelSel">
+      <option value="meta-llama/llama-4-maverick:free">⭐ Llama 4 Maverick (bepul)</option>
+      <option value="meta-llama/llama-4-scout:free">⭐ Llama 4 Scout (bepul)</option>
+      <option value="google/gemini-2.0-flash-exp:free">⭐ Gemini 2.0 Flash (bepul)</option>
+      <option value="google/gemini-2.5-flash-preview">Gemini 2.5 Flash</option>
+      <option value="anthropic/claude-sonnet-4-5">Claude Sonnet 4.5</option>
+      <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+    </select>
+  </div>
+
+  <div class="tip">
+    💡 Devonga <strong>to'g'ri burchakdan</strong>, yaqinroqdan suratga oling. Qiyshiq g'ishtlar ham hisoblanadi!
+  </div>
+
+  <div id="dropZone" onclick="fileInput.click()">
+    <div class="ico">📁</div>
+    <p>Rasm tanlash uchun bosing</p>
+    <p style="margin-top:4px;font-size:11px;color:#555">JPG · PNG · WEBP</p>
+  </div>
+  <input type="file" id="fileInput" accept="image/*">
+
+  <button id="camBtn">📷 Orqa kamera bilan suratga olish</button>
+
+  <div id="canvasWrap"><canvas id="canvas"></canvas></div>
+
+  <button id="analyzeBtn">🤖 AI bilan G'ishtlarni Hisoblash</button>
+
+  <div id="loadBox">
+    <div class="spin"></div>
+    <div id="loadMsg">AI rasmni tahlil qilmoqda...</div>
+  </div>
+
+  <div id="results">
+    <div class="legend">
+      <div class="leg"><div class="legDot" style="border-color:#00ff88;background:rgba(0,255,136,.2)"></div>To'liq</div>
+      <div class="leg"><div class="legDot" style="border-color:#ffd700;background:rgba(255,215,0,.2)"></div>Qisman</div>
+      <div class="leg"><div class="legDot" style="border-color:#ff6b6b;background:rgba(255,107,107,.2)"></div>Singan</div>
+    </div>
+    <div class="rGrid">
+      <div class="rCard r"><div class="v" id="rTotal">0</div><div class="l">Jami g'isht</div></div>
+      <div class="rCard g"><div class="v" id="rFull">0</div><div class="l">To'liq</div></div>
+      <div class="rCard b"><div class="v" id="rPart">0</div><div class="l">Qisman/Singan</div></div>
+    </div>
+    <div class="aiBox" id="aiBox"></div>
+  </div>
+</div>
+
+<!-- Camera modal -->
+<div id="camModal">
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div id="camBar">
+    <button id="snapBtn">📸 Suratga ol</button>
+    <button id="closeCam">✕ Yopish</button>
+  </div>
+</div>
+
+<script>
+const fileInput = document.getElementById('fileInput');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const canvasWrap = document.getElementById('canvasWrap');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const loadBox = document.getElementById('loadBox');
+const loadMsg = document.getElementById('loadMsg');
+const resultsEl = document.getElementById('results');
+const camModal = document.getElementById('camModal');
+const camVideo = document.getElementById('camVideo');
+
+let origImg = null, imgBase64 = null, imgMime = 'image/jpeg';
+let API_KEY = localStorage.getItem('or_key') || '';
+
+// ── Key ────────────────────────────────────────────
+function saveKey() {
+  const k = document.getElementById('apiKey').value.trim();
+  if (!k.startsWith('sk-or-')) {
+    setKeyStatus('❌ Format noto\'g\'ri. sk-or- bilan boshlanishi kerak', '#ff6b6b');
+    return;
+  }
+  API_KEY = k;
+  localStorage.setItem('or_key', k);
+  setKeyStatus('✅ Saqlandi!', '#00ff88');
+}
+function setKeyStatus(msg, color) {
+  const el = document.getElementById('keyStatus');
+  el.textContent = msg; el.style.color = color;
+}
+if (API_KEY) {
+  document.getElementById('apiKey').value = API_KEY;
+  setKeyStatus('✅ Saqlangan kalit mavjud', '#00ff88');
+}
+
+// ── Camera ─────────────────────────────────────────
+document.getElementById('camBtn').addEventListener('click', async () => {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'environment', width:{ideal:1920}, height:{ideal:1080}}
+    });
+    camVideo.srcObject = s;
+    camModal.classList.add('open');
+  } catch(e) { alert('Kamera: ' + e.message); }
+});
+
+document.getElementById('snapBtn').addEventListener('click', () => {
+  const t = document.createElement('canvas');
+  t.width = camVideo.videoWidth; t.height = camVideo.videoHeight;
+  t.getContext('2d').drawImage(camVideo, 0, 0);
+  t.toBlob(b => {
+    camVideo.srcObject.getTracks().forEach(t => t.stop());
+    camModal.classList.remove('open');
+    loadFile(b, 'image/jpeg');
+  }, 'image/jpeg', 0.92);
+});
+
+document.getElementById('closeCam').addEventListener('click', () => {
+  if (camVideo.srcObject) camVideo.srcObject.getTracks().forEach(t => t.stop());
+  camModal.classList.remove('open');
+});
+
+// ── File load ──────────────────────────────────────
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+});
+
+function loadFile(file, mime) {
+  imgMime = mime || file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = e => {
+    imgBase64 = e.target.result.split(',')[1];
+    const img = new Image();
+    img.onload = () => {
+      origImg = img;
+      drawPreview(img);
+      canvasWrap.style.display = 'block';
+      analyzeBtn.style.display = 'block';
+      resultsEl.style.display = 'none';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function drawPreview(img) {
+  const maxW = window.innerWidth - 28;
+  const sc = Math.min(1, maxW / img.width);
+  canvas.width = img.width * sc;
+  canvas.height = img.height * sc;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+}
+
+// ── Analyze ────────────────────────────────────────
+analyzeBtn.addEventListener('click', async () => {
+  if (!imgBase64) return;
+  if (!API_KEY) { alert('Avval OpenRouter API kalitini kiriting!'); return; }
+
+  analyzeBtn.disabled = true;
+  loadBox.style.display = 'block';
+  resultsEl.style.display = 'none';
+  loadMsg.textContent = 'AI rasmni tahlil qilmoqda...';
+
+  const model = document.getElementById('modelSel').value;
+
+  const prompt = `Siz g'isht hisoblash mutaxassisisiz. Bu rasmda g'isht terilgan devor ko'rinmoqda.
+
+Vazifangiz:
+1. Rasmda ko'ringan BARCHA g'ishtlarni sanang — qiyshiq, singan, qisman ko'ringanlarini ham
+2. Har bir g'isht uchun koordinatalarni bering (rasm o'lchamiga nisbatan 0.0-1.0 orasida)
+3. G'isht turini aniqlang: "full" (to'liq), "partial" (qisman ko'ringan), "broken" (singan)
+
+Javobni FAQAT quyidagi JSON formatida bering, boshqa hech qanday matn yo'q:
+{
+  "total": <jami soni>,
+  "full": <to'liq soni>,
+  "partial": <qisman soni>,
+  "broken": <singan soni>,
+  "rows": <taxminiy qator soni>,
+  "cols": <taxminiy ustun soni>,
+  "bricks": [
+    {"x": 0.05, "y": 0.03, "w": 0.18, "h": 0.09, "type": "full"},
+    {"x": 0.24, "y": 0.03, "w": 0.18, "h": 0.09, "type": "full"}
+  ],
+  "comment": "O'zbek tilida qisqa tavsif"
+}
+
+x,y = g'isht yuqori-chap burchagi (0.0-1.0), w,h = eni va bo'yi (0.0-1.0 nisbatda).
+Barcha ko'rinadigan g'ishtlarni belgilang.`;
+
+  try {
+    const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_KEY}`,
+        'HTTP-Referer': location.href,
+        'X-Title': "G'isht Hisoblagich"
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 4000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image_url', image_url: { url: `data:${imgMime};base64,${imgBase64}` } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const raw = data.choices?.[0]?.message?.content || '';
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("AI javobi noto'g'ri formatda: " + raw.slice(0, 200));
+
+    const result = JSON.parse(match[0]);
+    drawBricks(result);
+    showResults(result);
+
+  } catch(e) {
+    loadBox.style.display = 'none';
+    analyzeBtn.disabled = false;
+    alert('Xato: ' + e.message);
+  }
+});
+
+// ── Draw bricks ────────────────────────────────────
+function drawBricks(result) {
+  drawPreview(origImg);
+  const W = canvas.width, H = canvas.height;
+
+  const colors = {
+    full:    { fill: 'rgba(0,255,136,0.18)', stroke: '#00ff88' },
+    partial: { fill: 'rgba(255,215,0,0.18)', stroke: '#ffd700' },
+    broken:  { fill: 'rgba(255,107,107,0.18)', stroke: '#ff6b6b' }
+  };
+
+  (result.bricks || []).forEach((b, idx) => {
+    const c = colors[b.type] || colors.full;
+    const bx = b.x*W, by = b.y*H, bw = b.w*W, bh = b.h*H;
+
+    ctx.fillStyle = c.fill;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = c.stroke;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx+1, by+1, bw-2, bh-2);
+
+    // Number
+    const fs = Math.max(9, Math.min(13, bh * 0.4));
+    ctx.font = `bold ${fs}px Segoe UI`;
+    const num = String(idx + 1);
+    const tw = ctx.measureText(num).width;
+    const lx = bx + bw/2 - tw/2;
+    const ly = by + bh/2 + fs*0.35;
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(lx-2, ly-fs+1, tw+4, fs+3);
+    ctx.fillStyle = c.stroke;
+    ctx.fillText(num, lx, ly);
+  });
+
+  // Badge
+  ctx.fillStyle = 'rgba(0,0,0,0.78)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(8, 8, 190, 44, 8); else ctx.rect(8, 8, 190, 44);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 14px Segoe UI';
+  ctx.fillText(`🧱 Jami: ${result.total} ta g'isht`, 14, 34);
+
+  loadBox.style.display = 'none';
+  analyzeBtn.disabled = false;
+}
+
+// ── Show results ───────────────────────────────────
+function showResults(r) {
+  document.getElementById('rTotal').textContent = r.total || 0;
+  document.getElementById('rFull').textContent = r.full || 0;
+  document.getElementById('rPart').textContent = (r.partial||0) + (r.broken||0);
+  document.getElementById('aiBox').innerHTML =
+    `<strong>🤖 AI tahlili:</strong>\n${r.comment || ''}\n\n` +
+    `📊 Qatorlar: ~${r.rows||'?'} | Ustunlar: ~${r.cols||'?'}\n` +
+    `✅ To'liq: ${r.full||0}  🟡 Qisman: ${r.partial||0}  🔴 Singan: ${r.broken||0}`;
+  resultsEl.style.display = 'block';
+  canvasWrap.scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
